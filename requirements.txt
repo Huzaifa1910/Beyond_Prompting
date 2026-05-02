@@ -1,0 +1,22 @@
+# Core LLM SDK
+openai>=1.55.0
+python-dotenv>=1.0.1
+pydantic>=2.9.0
+
+# LangChain stack
+langchain>=0.3.7
+langchain-openai>=0.2.8
+langchain-community>=0.3.7
+langchain-chroma>=0.1.4
+langgraph>=0.2.50
+langgraph-checkpoint-sqlite>=2.0.1
+
+# Vector store / RAG
+chromadb>=0.5.20
+
+# MCP
+mcp>=1.1.0
+langchain-mcp-adapters>=0.0.3
+
+# Nice-to-haves
+rich>=13.9.0

@@ -1,0 +1,130 @@
+# =============================================================================
+#  Beyond Prompting — Agentic AI Bootcamp
+#  Files git should ignore. The .env.example IS tracked so attendees know what
+#  to fill in; the real .env is not.
+# =============================================================================
+
+# ---- Secrets & local config -------------------------------------------------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets.json
+credentials.json
+
+# ---- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+pip-wheel-metadata/
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+.python-version
+
+# Tests / coverage / linters
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ---- Bootcamp runtime artefacts (generated when scripts run) ---------------
+# Vector stores produced by the legacy RAG sample
+chroma/
+chroma_db/
+.chroma/
+
+# LangGraph SqliteSaver / persistence state
+checkpoints.sqlite
+checkpoints.sqlite-journal
+checkpoints.sqlite-shm
+checkpoints.sqlite-wal
+*.sqlite
+*.sqlite3
+*.db
+
+# Capstone / MCP server local notes & reminders databases
+notes.json
+reminders.json
+
+# LangChain / LangGraph caches
+.langgraph/
+.langchain/
+
+# ---- n8n local self-host data (if Docker-mounted into this folder) ---------
+n8n_data/
+.n8n/
+
+# ---- macOS ------------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+
+# ---- Windows ----------------------------------------------------------------
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ---- Linux ------------------------------------------------------------------
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# ---- Editors / IDEs --------------------------------------------------------
+.vscode/
+!.vscode/settings.json.example
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+
+# ---- Tooling working dirs --------------------------------------------------
+.claude/
+.notebooklm_bundles/
+
+# ---- Slide deck working / backup files -------------------------------------
+# The canonical Beyond_Prompting.pptx and Prompt_to_Protocol_v1.* are tracked.
+# Local working backups produced while editing are not.
+*.pptx.bak
+*.pdf.bak
+slides/preview*/
+~$*.pptx
+~$*.docx
+~$*.xlsx
+
+# ---- Logs -------------------------------------------------------------------
+logs/
+*.log
+
+# ---- Node (in case you add a tiny chat UI later) ---------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*

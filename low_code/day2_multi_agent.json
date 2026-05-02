@@ -1,0 +1,397 @@
+{
+  "name": "Day 2 — Multi-Agent Research System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "multi-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        300
+      ],
+      "webhookId": "day2-multi-agent"
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "={{ $json.body.topic }}",
+        "options": {
+          "systemMessage": "You are a Research Strategist.\n\nGiven a topic, break it into 3 to 5 focused, non-overlapping sub-questions.\nReturn ONE sub-question per line.\nNo numbering, no bullets, no commentary.\nNo tools — pure planning.",
+          "maxIterations": 1
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0002",
+      "name": "Strategist Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0003",
+      "name": "OpenAI Chat Model · Strategist",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        420,
+        540
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Split the strategist's output into a list of sub-questions.\nconst raw = ($json.output || $json.text || '').toString();\nconst questions = raw\n  .split(/\\r?\\n/)\n  .map((q) => q.replace(/^\\s*[-•\\d.)\\s]+/, '').trim())\n  .filter((q) => q.length > 5)\n  .slice(0, 5);\nreturn questions.map((question, i) => ({ json: { index: i + 1, total: questions.length, question } }));\n"
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0004",
+      "name": "Split Sub-Questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "={{ $json.question }}",
+        "options": {
+          "systemMessage": "You are a focused research worker.\n\nFor the given sub-question, use the search_web tool when needed and produce ONE concise paragraph that directly answers it. If a tool returns an error, recover and try again. Cite the tool you used.",
+          "maxIterations": 5
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0005",
+      "name": "Researcher Agent (per sub-question)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0006",
+      "name": "OpenAI Chat Model · Researcher",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        920,
+        540
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "search_web",
+        "description": "Search the web for current information. Use whenever the answer depends on facts the model may not know or that may be out of date.",
+        "method": "GET",
+        "url": "=https://api.duckduckgo.com/?q={{ encodeURIComponent($fromAI('query', 'plain English search query', 'string')) }}&format=json&no_redirect=1&no_html=1",
+        "sendQuery": false,
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "jsonOutput": "={{ $json.AbstractText || $json.RelatedTopics?.[0]?.Text || 'No abstract available — try a different query.' }}"
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0007",
+      "name": "Tool · search_web",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        1080,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate all per-question findings into a single object the writer can read.\nconst items = $input.all();\nconst findings = items.map((it, i) => {\n  const q = it.json.question || `Q${i + 1}`;\n  const a = it.json.output || it.json.text || '';\n  return `Q: ${q}\\nA: ${a}`;\n});\nconst topic = $('Webhook').first().json.body?.topic || '';\nreturn [{ json: { topic, findings, findings_block: findings.join('\\n\\n') } }];\n"
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0008",
+      "name": "Aggregate Findings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {
+          "webhookSuffix": "approve-writer"
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0009",
+      "name": "HITL · Wait for Approval",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1420,
+        300
+      ],
+      "webhookId": "day2-multi-agent-approve"
+    },
+    {
+      "parameters": {
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "=Topic: {{ $('Aggregate Findings').first().json.topic }}\n\nFindings:\n{{ $('Aggregate Findings').first().json.findings_block }}",
+        "options": {
+          "systemMessage": "You are a Technical Writer.\n\nSynthesise the supplied findings into a concise, well-structured brief: an executive-summary paragraph followed by bullet-point sections. Do not invent facts beyond the findings. Cite which sub-question each insight comes from.",
+          "maxIterations": 1
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0010",
+      "name": "Writer Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0011",
+      "name": "OpenAI Chat Model · Writer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        540
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Final shape returned to the caller.\nreturn [{ json: { brief: $json.output || $json.text || '' } }];\n"
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0012",
+      "name": "Format Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"topic\": $('Aggregate Findings').first().json.topic, \"brief\": $json.brief } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a2b1c2d3-4e5f-4a6b-9c8d-day2start0013",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2140,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Strategist Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model · Strategist": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Strategist Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategist Agent": {
+      "main": [
+        [
+          {
+            "node": "Split Sub-Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Sub-Questions": {
+      "main": [
+        [
+          {
+            "node": "Researcher Agent (per sub-question)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model · Researcher": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Researcher Agent (per sub-question)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool · search_web": {
+      "ai_tool": [
+        [
+          {
+            "node": "Researcher Agent (per sub-question)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Researcher Agent (per sub-question)": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Findings": {
+      "main": [
+        [
+          {
+            "node": "HITL · Wait for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL · Wait for Approval": {
+      "main": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model · Writer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Brief": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c8e1d3a0-5e0c-4f7e-9c2a-day2multi03",
+  "id": "day2-multi-agent",
+  "meta": {
+    "templateCreator": "Beyond Prompting Bootcamp",
+    "description": "Day 2 — Multi-Agent Research System. Webhook (POST /webhook/day2-multi-agent) → Strategist → Researcher (loop) → HITL Wait → Writer → Respond to Webhook. Body shape: {\"topic\": \"...\"}."
+  },
+  "tags": [
+    {
+      "name": "Beyond Prompting"
+    },
+    {
+      "name": "Day 2"
+    }
+  ]
+}
