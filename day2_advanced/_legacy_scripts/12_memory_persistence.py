@@ -33,7 +33,7 @@ checkpointer = MemorySaver()
 #   checkpointer = SqliteSaver.from_conn_string("memory.db")
 
 agent = create_react_agent(
-    ChatOpenAI(model="gpt-4o", temperature=0),
+    ChatOpenAI(model="gpt-4.1", temperature=0),
     tools=[get_weather],
     checkpointer=checkpointer,
 )
@@ -48,7 +48,7 @@ def say(user_text: str) -> str:
     )
     return result["messages"][-1].content
 
-
+print("Turn 0:", say("What's my name?"))
 print("Turn 1:", say("Hi! My name is Alice and I live in Tokyo."))
 print("Turn 2:", say("What's my name?"))
 print("Turn 3:", say("What's the weather where I live?"))

@@ -12,7 +12,7 @@ import sys
 from agent import run_agent
 
 DEFAULT_GOAL = (
-    "Research the 3 biggest trends in Agentic AI this year "
+    "Get the Current Date and based on that current time Research the 3 biggest trends in Agentic AI this year "
     "and summarise them in bullet points."
 )
 

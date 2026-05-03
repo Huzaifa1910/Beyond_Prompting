@@ -15,15 +15,59 @@ def get_current_time() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
-def search_web(query: str) -> str:
+def search_web(query: str, max_results: int = 5) -> str:
     """
-    Stand-in for a real search API.
+    Live web search via DuckDuckGo (no API key required).
 
-    In production swap this for Tavily / Serper / Brave Search and return
-    a short snippet (or join the top-K results). The agent only needs a
-    string — it doesn't care where the string came from.
+    Uses the `ddgs` package (formerly `duckduckgo-search`). Falls back to a tiny
+    canned dataset when the package isn't installed so the workshop still runs
+    offline.
+
+    The LLM reads the return value as one big string of text — that's why we
+    format it as a bullet list of `title / snippet / url` lines.
     """
-    # Tiny canned dataset so the workshop runs without API keys.
+    DDGS = None
+    try:
+        from ddgs import DDGS  # current package name (>= 8.x)
+    except ImportError:
+        try:
+            from duckduckgo_search import DDGS  # legacy name (<= 7.x)
+        except ImportError:
+            return _canned_search(query)
+
+    try:
+        with DDGS() as ddgs:
+            results = list(
+                ddgs.text(
+                    query,
+                    region="wt-wt",        # global, no geographic bias
+                    safesearch="moderate",
+                    max_results=max_results,
+                )
+            )
+    except Exception as exc:  # pragma: no cover — network/throttle errors
+        return f"Error searching '{query}': {exc}"
+
+    if not results:
+        return f"No results for {query!r}. Try rewording the query."
+
+    lines = [f"Top {len(results)} results for {query!r}:"]
+    for r in results:
+        title = (r.get("title") or "").strip()
+        snippet = (r.get("body") or "").strip()
+        url = (r.get("href") or "").strip()
+        if len(snippet) > 220:
+            snippet = snippet[:220].rstrip() + "…"
+        lines.append(f"• {title}" if title else "• (no title)")
+        if snippet:
+            lines.append(f"  {snippet}")
+        if url:
+            lines.append(f"  → {url}")
+    return "\n".join(lines)
+
+
+def _canned_search(query: str) -> str:
+    """Offline fallback used only when the ddgs package isn't installed."""
     canned = {
         "agentic ai trends": (
             "Top trends: (1) multi-agent orchestration with LangGraph, "
@@ -35,16 +79,19 @@ def search_web(query: str) -> str:
             "patterns, human-in-the-loop checkpoints, and shared TypedDict state."
         ),
         "model context protocol": (
-            "MCP (Model Context Protocol) is an open standard from Anthropic: one "
-            "server exposes tools that any MCP-compatible client (Claude Desktop, "
-            "Cursor, custom agents) can plug into without bespoke integrations."
+            "MCP (Model Context Protocol) is an open standard from Anthropic: "
+            "one server, any client. Claude Desktop, Cursor, custom agents — "
+            "all plug in without bespoke integrations."
         ),
     }
     key = query.lower().strip()
     for k, v in canned.items():
         if k in key:
-            return f"Top results for '{query}': {v}"
-    return f"Top results for '{query}': (no canned match — wire up Tavily/Serper for live search)"
+            return f"[offline canned] Top results for '{query}': {v}"
+    return (
+        f"[offline] No canned match for '{query}'. "
+        "Install ddgs (`pip install ddgs`) for live web search."
+    )
 
 
 def calculate(expression: str) -> str:

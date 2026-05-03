@@ -13,7 +13,7 @@ Run:
 from datetime import datetime
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool
-from langgraph.prebuilt import create_react_agent
+from langgraph.prebuilt import create_react_agent # ReAct Re (reasoning) Act (tool-calling)
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -42,11 +42,12 @@ def get_current_time() -> str:
 llm = ChatOpenAI(model="gpt-4o", temperature=0)
 agent = create_react_agent(llm, tools=[get_weather, add_numbers, get_current_time])
 
-
+messages = [
+    {"role": "user", "content": "What's the weather in Tokyo? Also what's 123 + 456?"}
+]
 # --- Invoke it ---
 result = agent.invoke({
-    "messages": [{"role": "user",
-                  "content": "What's the weather in Tokyo? Also what's 123 + 456?"}]
+    "messages": messages
 })
 
 # The result contains the full message trail — print the final one

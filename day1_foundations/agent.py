@@ -24,7 +24,7 @@ from schemas import TOOL_SCHEMAS
 
 load_dotenv()
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
+# print(f"API KEY STARTS WITH: {os.getenv('OPENAI_API_KEY')[:5]}…")
 MODEL = "gpt-4.1"
 
 
@@ -44,7 +44,7 @@ def ask_llm(prompt: str) -> str:
 # STEP 6 — The ReAct loop: Reason → Act → Observe, until done.
 # ---------------------------------------------------------------------------
 SYSTEM_PROMPT = (
-    "You are a careful research assistant. "
+    "You are a careful research assistant. Based on the current date and time, research the user's question and answer concisely. "
     "Plan, call tools when useful, and answer concisely. "
     "If a tool returns an error, recover and try a different approach. "
     "Cite the tool you used in your final answer."
@@ -59,7 +59,7 @@ def run_agent(goal: str, max_steps: int = 8, verbose: bool = True) -> str:
     for step in range(1, max_steps + 1):
         if verbose:
             print(f"\n--- step {step} ---")
-
+        print(memory.messages)
         response = client.chat.completions.create(
             model=MODEL,
             messages=memory.messages,

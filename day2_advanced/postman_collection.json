@@ -1,0 +1,150 @@
+{
+  "info": {
+    "_postman_id": "beyond-prompting-day2-api",
+    "name": "Beyond Prompting — Day 2 Chat API",
+    "description": "Demo flows for the Day 2 FastAPI service (api.py). Memory is per session_id; same session_id = same conversation buffer. Run the server first:\n\n```\ncd day2_advanced && uvicorn api:app --reload\n```\n\nThen execute requests from top to bottom.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 · Info — service root",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/",
+          "host": ["{{base_url}}"],
+          "path": [""]
+        },
+        "description": "Sanity check — confirms the model, tools, memory backend, and Langfuse status."
+      }
+    },
+    {
+      "name": "01 · Alice — introduces herself",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": ["{{base_url}}"],
+          "path": ["chat"]
+        },
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"alice\",\n  \"message\": \"My name is Alice and I love LangGraph. What is 17 * 23?\"\n}"
+        },
+        "description": "First turn for Alice. The agent will use the `calculate` tool, return 391, and store the conversation in this session's buffer."
+      }
+    },
+    {
+      "name": "02 · Alice — memory check",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": ["{{base_url}}"],
+          "path": ["chat"]
+        },
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"alice\",\n  \"message\": \"What was my name, what do I love, and what was that math result?\"\n}"
+        },
+        "description": "Same session_id → buffer memory replays everything. Expect the agent to answer 'Alice', 'LangGraph', '391'."
+      }
+    },
+    {
+      "name": "03 · Alice — live web tool",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": ["{{base_url}}"],
+          "path": ["chat"]
+        },
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"alice\",\n  \"message\": \"Search the web for the latest on Model Context Protocol (MCP) and summarise.\"\n}"
+        },
+        "description": "Demonstrates the `search_web` tool (DuckDuckGo). Reply will quote real titles + URLs."
+      }
+    },
+    {
+      "name": "04 · Bob — different session, no memory of Alice",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": ["{{base_url}}"],
+          "path": ["chat"]
+        },
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"bob\",\n  \"message\": \"What's my name?\"\n}"
+        },
+        "description": "Different session_id → empty buffer. Agent should say it doesn't know — proves per-session isolation."
+      }
+    },
+    {
+      "name": "05 · List all active sessions",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/sessions",
+          "host": ["{{base_url}}"],
+          "path": ["sessions"]
+        },
+        "description": "Should return both `alice` (multi-message) and `bob` (single-message)."
+      }
+    },
+    {
+      "name": "06 · Alice — full message history",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/sessions/alice",
+          "host": ["{{base_url}}"],
+          "path": ["sessions", "alice"]
+        },
+        "description": "Returns the full LangGraph state: every system / user / assistant / tool message in Alice's buffer."
+      }
+    },
+    {
+      "name": "07 · Reset Alice's memory",
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{base_url}}/sessions/alice",
+          "host": ["{{base_url}}"],
+          "path": ["sessions", "alice"]
+        },
+        "description": "Wipe Alice's buffer. Next /chat call with session_id=alice starts fresh."
+      }
+    },
+    {
+      "name": "08 · Alice — confirm reset",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base_url}}/chat",
+          "host": ["{{base_url}}"],
+          "path": ["chat"]
+        },
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"alice\",\n  \"message\": \"What's my name?\"\n}"
+        },
+        "description": "After delete, Alice's buffer is empty — agent shouldn't know her name anymore."
+      }
+    }
+  ]
+}

@@ -10,13 +10,26 @@ langchain-community>=0.3.7
 langchain-chroma>=0.1.4
 langgraph>=0.2.50
 langgraph-checkpoint-sqlite>=2.0.1
-
+langchain-core
 # Vector store / RAG
 chromadb>=0.5.20
 
 # MCP
 mcp>=1.1.0
 langchain-mcp-adapters>=0.0.3
+
+# Live web search for Day 1 search_web tool (no API key needed)
+ddgs>=8.0.0
+
+# FastAPI service for Day 2 chat-with-memory demo (api.py)
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+
+# Streamlit UI for Day 2 chat demo (streamlit_app.py)
+streamlit>=1.39.0
+
+# Observability — used by Day 2 multi_agent.py (optional)
+langfuse>=3.0.0
 
 # Nice-to-haves
 rich>=13.9.0

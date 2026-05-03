@@ -14,7 +14,7 @@ from datetime import datetime
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool
 from langchain_core.prompts import ChatPromptTemplate
-from langchain.agents import AgentExecutor, create_tool_calling_agent
+from langchain.agents import AgentExecutor, create_agent
 from dotenv import load_dotenv
 
 load_dotenv()

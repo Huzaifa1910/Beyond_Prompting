@@ -92,8 +92,19 @@ Show that `main.py` is *trivial* — the agent does all the work. Celebrate: eve
 
 ---
 
+## `search_web` — live DuckDuckGo search
+
+`search_web` uses the [`ddgs`](https://pypi.org/project/ddgs/) package (formerly `duckduckgo-search`) to do real web search with no API key. Install once with `pip install ddgs` (already in `requirements.txt`). The function returns a compact bullet list of *title / snippet / url* lines so the agent can quote sources back in its answer.
+
+**No package installed?** It falls back to a tiny hard-coded dataset for three workshop-friendly queries (Agentic AI trends, multi-agent 2026, MCP) so the script still runs offline. The hint in the response tells the user how to enable live search.
+
+**Want to swap providers?** Replace the `DDGS().text(...)` call with Tavily / Serper / Brave Search and return the same string format — the agent doesn't care where the string came from.
+
+---
+
 ## Common gotchas
 
 - **`OPENAI_API_KEY not set`** — re-check `.env` exists and `python-dotenv` is installed.
 - **`max_steps` exhausted** — the model is looping. Tighten the system prompt or check tool error messages.
 - **Tool-call name mismatch** — the LLM emitted a name not in `TOOL_REGISTRY`. Confirm `schemas.py` and `executor.py` agree on every name string.
+- **`Error searching '...'` in tool results** — DuckDuckGo throttled the request. Wait 30 seconds and retry, or reduce `max_results` in `tools.py`.
